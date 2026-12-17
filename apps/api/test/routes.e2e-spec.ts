@@ -9,6 +9,8 @@ import {
   IS_PUBLIC_KEY,
   PERMISSIONS_KEY,
 } from '../src/common/auth/decorators';
+import request from 'supertest';
+import type { App } from 'supertest/types';
 import { createApp } from './fixtures';
 
 type Route = { route: string; isPublic: boolean; authOnly: boolean; all: string[]; any: string[] };
@@ -68,6 +70,8 @@ describe('Route access policy (every route)', () => {
   it('keeps the public surface to auth, health and the guest check-in', () => {
     expect(routes.filter((r) => r.isPublic).map((r) => r.route)).toEqual([
       'GET checkin/context',
+      'GET cron/daily', // needs CRON_SECRET, see below
+      'GET files', // needs a signed link, see below
       'GET health',
       'POST auth/login',
       'POST auth/logout',
@@ -75,6 +79,14 @@ describe('Route access policy (every route)', () => {
       'POST checkin/scan-passport',
       'POST checkin/submit',
     ]);
+  });
+
+  it('hides the cron call and the file links without their secret or signature', async () => {
+    const http = request(app.getHttpServer() as App);
+    await http.get('/api/v1/cron/daily').expect(404);
+    await http.get('/api/v1/cron/daily').set('Authorization', 'Bearer undefined').expect(404);
+    await http.get('/api/v1/files').expect(404);
+    await http.get('/api/v1/files?bucket=passports&key=x&exp=9999999999&sig=x').expect(404);
   });
 
   it('keeps "any signed-in staff" routes to the session, the logo and the badge clock', () => {
