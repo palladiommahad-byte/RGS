@@ -8,7 +8,7 @@ import {
   IS_PUBLIC_KEY,
   PERMISSIONS_KEY,
 } from './decorators';
-import type { RequestWithPrincipal } from './principal';
+import { VISITOR_ROLE_KEY, type RequestWithPrincipal } from './principal';
 
 /**
  * RBAC on every route, deny by default: a route must be @Public(), @AuthenticatedOnly(),
@@ -26,6 +26,10 @@ export class PermissionsGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<RequestWithPrincipal>();
     if (!req.principal) {
       throw new AppException('UNAUTHORIZED', 'Not authenticated', HttpStatus.UNAUTHORIZED);
+    }
+
+    if (req.principal.roleKey === VISITOR_ROLE_KEY && req.method === 'DELETE') {
+      throw new AppException('FORBIDDEN', 'Not available on the demo login', HttpStatus.FORBIDDEN);
     }
 
     const required = this.reflector.getAllAndMerge<string[]>(PERMISSIONS_KEY, targets) ?? [];

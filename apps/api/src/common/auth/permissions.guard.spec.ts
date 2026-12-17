@@ -1,4 +1,4 @@
-import { Controller, Get, INestApplication } from '@nestjs/common';
+import { Controller, Delete, Get, INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import {
@@ -11,7 +11,7 @@ import request from 'supertest';
 import { HttpExceptionFilter } from '../filters/http-exception.filter';
 import { AuthenticatedOnly, Public, RequireAnyPermission, RequirePermissions } from './decorators';
 import { PermissionsGuard } from './permissions.guard';
-import type { RequestWithPrincipal } from './principal';
+import { VISITOR_ROLE_KEY, type RequestWithPrincipal } from './principal';
 
 @Controller('t')
 class ProbeController {
@@ -24,6 +24,7 @@ class ProbeController {
   @RequirePermissions(PERMISSIONS.ROOMS_STATUS_UPDATE) @Get('room-status') roomStatus() { return { ok: true }; }
   @RequireAnyPermission(PERMISSIONS.EXPENSES_WRITE, PERMISSIONS.EXPENSES_WRITE_PETTY_CASH) @Get('expense') expense() { return { ok: true }; }
   @RequirePermissions(PERMISSIONS.STAYS_READ) @RequireAnyPermission(PERMISSIONS.EXPENSES_WRITE, PERMISSIONS.HR_READ) @Get('both') both() { return { ok: true }; }
+  @RequirePermissions(PERMISSIONS.STAYS_READ) @Delete('stays') removeStay() { return { ok: true }; }
   @Get('undecorated') undecorated() { return { ok: true }; }
 }
 
@@ -48,7 +49,7 @@ describe('PermissionsGuard (RBAC)', () => {
           riadId: 'r1',
           roleId: role,
           roleKey: role,
-          permissions: DEFAULT_ROLE_PERMISSIONS[role],
+          permissions: DEFAULT_ROLE_PERMISSIONS[role] ?? [PERMISSIONS.STAYS_READ],
         };
       }
       next();
@@ -76,6 +77,13 @@ describe('PermissionsGuard (RBAC)', () => {
   it('denies routes without a permission policy, even for the owner', async () => {
     const res = await get('undecorated', 'OWNER').expect(403);
     expect(res.body.code).toBe('FORBIDDEN');
+  });
+
+  it('lets the demo visitor read but never delete', async () => {
+    await get('stays', VISITOR_ROLE_KEY as RoleKey).expect(200);
+    const remove = (role: string) => request(app.getHttpServer()).delete('/t/stays').set('x-test-role', role);
+    await remove(VISITOR_ROLE_KEY).expect(403);
+    await remove('OWNER').expect(200);
   });
 
   it.each<[string, RoleKey, number]>([

@@ -20,6 +20,13 @@ export type AccessTokenPayload = {
 
 export type RequestWithPrincipal = Request & { principal?: AuthPrincipal };
 
+/**
+ * Role of the public login on a demo site (created by serverless-start.mjs with
+ * SEED_DEMO=true, never on a real site). Anyone can have it, so on top of its limited
+ * rights it can neither delete nor change its own password.
+ */
+export const VISITOR_ROLE_KEY = 'DEMO_VISITOR';
+
 export const ACCESS_COOKIE = 'access_token';
 export const REFRESH_COOKIE = 'refresh_token';
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';

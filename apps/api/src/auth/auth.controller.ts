@@ -9,6 +9,7 @@ import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   REFRESH_COOKIE_PATH,
+  VISITOR_ROLE_KEY,
   type AuthPrincipal,
 } from '../common/auth/principal';
 import { env } from '../config/env';
@@ -70,6 +71,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
+    if (principal.roleKey === VISITOR_ROLE_KEY) {
+      throw new AppException('FORBIDDEN', 'Not available on the demo login', HttpStatus.FORBIDDEN);
+    }
     setAuthCookies(res, await this.auth.changePassword(principal.userId, dto.current, dto.next, clientInfo(req)));
   }
 
