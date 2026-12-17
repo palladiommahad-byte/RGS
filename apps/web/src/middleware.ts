@@ -35,5 +35,7 @@ export default function middleware(req: NextRequest) {
 }
 
 export const config = {
+  // Vercel Services cannot run the Edge runtime.
+  runtime: 'nodejs',
   matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 };
