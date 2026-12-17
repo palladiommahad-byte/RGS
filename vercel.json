@@ -11,8 +11,7 @@
     "api": {
       "root": ".",
       "runtime": "container",
-      "entrypoint": "apps/api/Dockerfile",
-      "command": ["node", "serverless-start.mjs"]
+      "entrypoint": "apps/api/Dockerfile#vercel"
     }
   },
   "rewrites": [

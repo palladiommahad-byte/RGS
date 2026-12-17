@@ -44,3 +44,10 @@ EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
+
+# Vercel (vercel.json: Dockerfile#vercel): no disk, no Docker Compose, frequent cold starts.
+FROM runtime AS vercel
+CMD ["node", "serverless-start.mjs"]
+
+# Last stage = the default image, for our servers. Same as "runtime".
+FROM runtime AS server
