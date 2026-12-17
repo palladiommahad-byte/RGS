@@ -26,7 +26,7 @@ const DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD ?? 'Demo1234!';
 const PRODUCTION = process.env.NODE_ENV === 'production';
 
 const USERS: { key: RoleKey; name: string; email: string }[] = [
-  { key: 'OWNER', name: 'Propriétaire Demo', email: 'owner@riad.local' },
+  { key: 'OWNER', name: 'Propriétaire Demo', email: process.env.SEED_OWNER_EMAIL?.trim().toLowerCase() || 'owner@riad.local' },
   { key: 'MANAGER', name: 'Gérant Demo', email: 'manager@riad.local' },
   { key: 'RECEPTION', name: 'Réception Demo', email: 'reception@riad.local' },
   { key: 'HOUSEKEEPING', name: 'Ménage Demo', email: 'housekeeping@riad.local' },

@@ -41,8 +41,8 @@ if (wanted.some((m) => !done.has(m))) run('prisma', 'migrate', 'deploy');
 // New database: create the riad and its accounts (SEED_*). Never touches an existing one.
 // SEED_DEMO=true: a test site, with one account per role and three months of sample data.
 if (demo) {
-  if ((e.SEED_DEFAULT_PASSWORD ?? '').length < 12 || e.SEED_DEFAULT_PASSWORD === 'Demo1234!') {
-    throw new Error('SEED_DEMO needs SEED_DEFAULT_PASSWORD (12+ characters): this site is on the internet.');
+  if ((e.SEED_DEFAULT_PASSWORD ?? '').length < 10 || e.SEED_DEFAULT_PASSWORD === 'Demo1234!') {
+    throw new Error('SEED_DEMO needs SEED_DEFAULT_PASSWORD (10+ characters): this site is on the internet.');
   }
   // Employees are the last thing the demo seed creates: none means it never finished.
   if ((await db.employee.count()) === 0) {
