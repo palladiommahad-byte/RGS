@@ -15,10 +15,15 @@ type RealtimeContextValue = { subscribe: (event: string, handler: Handler) => ()
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 const RETRY_MS = 30_000;
 const TOAST_MS = 15_000;
+/** Hosts that cannot proxy WebSockets to the API (Vercel): refresh on a timer instead. */
+const POLLING = process.env.NEXT_PUBLIC_REALTIME === 'poll';
+const POLL_MS = 30_000;
+const REFRESH_EVENTS = ['rooms:changed', 'stays:changed', 'notifications:changed'];
 
 /**
  * One Socket.io connection per dashboard tab (session cookie auth). Shows a toast for
  * new self check-ins and lets pages subscribe to events to refresh their data.
+ * In polling mode there is no socket (so no toast): pages refresh every 30 s while visible.
  */
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const { can } = useAuth();
@@ -30,20 +35,33 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!enabled) return;
+    const dispatch = (event: string, payload: unknown) =>
+      listeners.current.get(event)?.forEach((h) => h(payload));
+
+    if (POLLING) {
+      const refresh = () => {
+        if (document.visibilityState === 'visible') for (const event of REFRESH_EVENTS) dispatch(event, {});
+      };
+      const timer = setInterval(refresh, POLL_MS);
+      document.addEventListener('visibilitychange', refresh);
+      return () => {
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', refresh);
+      };
+    }
+
     const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || window.location.origin, {
       path: '/api/v1/socket.io',
       withCredentials: true,
     });
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const dispatch = (event: string, payload: unknown) =>
-      listeners.current.get(event)?.forEach((h) => h(payload));
 
     socket.on('checkin:new', (stay: StaySummaryDto) => {
       setToast(stay);
       navigator.vibrate?.(200);
       dispatch('checkin:new', stay);
     });
-    for (const event of ['rooms:changed', 'stays:changed', 'notifications:changed']) socket.on(event, (payload: unknown) => dispatch(event, payload));
+    for (const event of REFRESH_EVENTS) socket.on(event, (payload: unknown) => dispatch(event, payload));
     // The server drops sockets whose session expired; REST calls refresh the cookie, so
     // try again a little later.
     socket.on('disconnect', (reason) => {

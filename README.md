@@ -452,6 +452,23 @@ Locally: `docker compose --profile backup up -d --build backup` runs the same se
 the local MinIO standing in for the off-server storage (bucket `riad-offsite-test`, create it
 first).
 
+### Web app on Vercel (optional)
+
+Vercel can serve the web pages only. The API, database, files and backups stay on the server
+above, which must be running first.
+
+1. Vercel → **Add New → Project** → import this repository, branch `main`.
+2. **Root Directory**: `apps/web` (the build settings come from `apps/web/vercel.json`).
+3. **Environment Variables**: import a copy of `deploy/.env.vercel.example` with the server's
+   domain. Never put the server's `.env.production` there.
+4. Deploy, then sign in at `https://<project>.vercel.app/fr/login`.
+
+The site uses the live API, so preview deployments also change real data. Differences: pages
+refresh every 30 s instead of instantly and there is no check-in pop-up; the API sees Vercel's
+address for staff, so rate limits (10 sign-ins a minute) are shared and sessions record that
+address. Check-in QR codes keep opening the server directly. Values are compiled in: redeploy
+after changing one.
+
 ### Notes
 
 - **Time zone**: dates use the runtime's tz database. Morocco moved to permanent UTC+0 on

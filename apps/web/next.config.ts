@@ -4,6 +4,12 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+// Vercel hosts only the web app: without the API's public address every page would load
+// but no one could sign in, so stop the build instead.
+if (process.env.VERCEL && !process.env.API_INTERNAL_URL) {
+  throw new Error('Set API_INTERNAL_URL (e.g. https://riad.example.com) in the Vercel project settings.');
+}
+
 const apiUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
 const nextConfig: NextConfig = {
