@@ -69,11 +69,13 @@ async function main(): Promise<void> {
   const start = addDays(today, -DAYS);
 
   // --- Clean previous demo rows -------------------------------------------------
-  const old = await prisma.stay.findMany({ where: { riadId, notes: MARK }, select: { id: true } });
+  const old = await prisma.stay.findMany({ where: { riadId, notes: MARK }, select: { id: true, roomId: true, status: true } });
   const oldIds = old.map((s) => s.id);
   await prisma.payment.deleteMany({ where: { stayId: { in: oldIds } } });
   await prisma.invoice.deleteMany({ where: { stayId: { in: oldIds } } });
   await prisma.stay.deleteMany({ where: { id: { in: oldIds } } });
+  const oldRooms = old.flatMap((s) => (s.status === 'CHECKED_IN' && s.roomId ? [s.roomId] : []));
+  await prisma.room.updateMany({ where: { id: { in: oldRooms }, status: 'OCCUPIED' }, data: { status: 'FREE' } });
   await prisma.expense.deleteMany({ where: { riadId, note: { startsWith: MARK } } });
 
   // --- Tax rates (demo values, to be replaced by the accountant's) --------------
@@ -103,12 +105,54 @@ async function main(): Promise<void> {
   const bookingCommission = new Map<string, number>(); // month -> centimes
   let stayCount = 0;
 
+  const demoGuest = () => {
+    const [firstName, lastName, nationality] = pick(GUESTS);
+    const doc = enc.encryptNullable(`${nationality.slice(0, 2)}${int(1000000, 9999999)}`);
+    return { riadId, isMain: true, firstName, lastName, nationality, documentType: 'PASSPORT', documentNumber: doc.cipher, documentNumberHash: doc.hash };
+  };
+
+  /** A guest in the riad now: one dinner on the bill, half of the stay already paid. */
+  async function inHouse(room: (typeof rooms)[number], checkIn: string, checkOut: string): Promise<void> {
+    const nights = nightsBetween(checkIn, checkOut);
+    const arrived = new Date(Math.min(at(checkIn, '15:00').getTime(), Date.now()));
+    const dinner = round10(int(18000, 25000));
+    await prisma.stay.create({
+      data: {
+        riadId,
+        roomId: room.id,
+        source: weighted<StaySource>([['BOOKING', 45], ['DIRECT', 35], ['WALK_IN', 20]]),
+        checkInDate: isoToUtcDate(checkIn),
+        checkOutDate: isoToUtcDate(checkOut),
+        nights,
+        adults: Math.min(2, room.capacity),
+        pricePerNight: room.basePrice,
+        totalAccommodation: room.basePrice * nights,
+        status: 'CHECKED_IN',
+        confirmedBy: reception.id,
+        confirmedAt: arrived,
+        notes: MARK,
+        createdAt: arrived,
+        guests: { create: { ...demoGuest(), consentAt: arrived } },
+        extras: { create: { riadId, label: 'Dîner marocain', category: 'FOOD', quantity: 2, unitPrice: dinner, total: dinner * 2, createdAt: arrived } },
+        payments: {
+          create: { riadId, amount: round10((room.basePrice * nights) / 2), method: 'CARD', paidAt: arrived, receivedBy: reception.id, createdAt: arrived },
+        },
+      },
+    });
+    await prisma.room.update({ where: { id: room.id }, data: { status: 'OCCUPIED' } });
+    stayCount++;
+  }
+
   for (const room of rooms) {
     let day = addDays(start, int(0, 3));
     while (true) {
       const nights = weighted<number>([[1, 2], [2, 4], [3, 4], [4, 2], [5, 1]]);
       const checkOut = addDays(day, nights);
-      if (checkOut > today) break;
+      if (checkOut > today) {
+        // Still here today: three rooms out of four, so some stay free for tests.
+        if (day <= today && rooms.indexOf(room) % 4 !== 3) await inHouse(room, day, checkOut);
+        break;
+      }
       const source = weighted<StaySource>([['BOOKING', 45], ['AIRBNB', 25], ['DIRECT', 15], ['WALK_IN', 10], ['EXPEDIA', 5]]);
       const pricePerNight = round10(room.basePrice * (0.9 + rand() * 0.25));
       const accommodation = pricePerNight * nights;
@@ -215,6 +259,25 @@ async function main(): Promise<void> {
       // Gap before the next booking: busier at weekends.
       day = addDays(checkOut, weighted<number>([[0, 4], [1, 3], [2, 2], [4, 1]]));
     }
+  }
+
+  // --- Check-in requests waiting for reception (guests who scanned a room's QR code) --
+  for (const nights of [2, 3]) {
+    const now = new Date();
+    await prisma.stay.create({
+      data: {
+        riadId,
+        requestedRoomId: rooms[3 % rooms.length]?.id,
+        checkInDate: isoToUtcDate(today),
+        checkOutDate: isoToUtcDate(addDays(today, nights)),
+        nights,
+        adults: 2,
+        status: 'PENDING',
+        notes: MARK,
+        guests: { create: { ...demoGuest(), consentAt: now } },
+      },
+    });
+    stayCount++;
   }
 
   // --- Expenses --------------------------------------------------------------------

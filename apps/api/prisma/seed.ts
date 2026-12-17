@@ -153,7 +153,8 @@ async function main(): Promise<void> {
   console.log(`Seeded riad "${riad.name}" (${riad.id})`);
   if (PRODUCTION) console.log(`Owner account: ${accounts[0]!.email}`);
   else {
-    console.log(`Users (password: ${DEFAULT_PASSWORD}):`);
+    // Only the public default is printed: a chosen password must not end up in hosting logs.
+    console.log(`Users (password: ${process.env.SEED_DEFAULT_PASSWORD ? 'SEED_DEFAULT_PASSWORD' : DEFAULT_PASSWORD}):`);
     for (const u of USERS) console.log(`  ${u.key.padEnd(12)} ${u.email}`);
   }
 }

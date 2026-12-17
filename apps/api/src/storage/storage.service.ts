@@ -20,7 +20,7 @@ export type BucketName = 'passports' | 'receipts' | 'documents';
  */
 @Injectable()
 export class StorageService implements OnApplicationBootstrap {
-  private readonly logger = new Logger(StorageService.name);
+  protected readonly logger = new Logger(StorageService.name);
   private readonly s3: S3Client;
   /** Signs links for browsers; differs from `s3` when the API reaches storage on an internal address. */
   private readonly signer: S3Client;

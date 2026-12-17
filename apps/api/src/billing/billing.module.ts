@@ -10,6 +10,6 @@ import { TaxRatesService } from './tax-rates.service';
 @Module({
   controllers: [BillingController, InvoicesController, PaymentsController],
   providers: [BillingService, TaxRatesService, InvoicePdfService, StayCycleService],
-  exports: [TaxRatesService, BillingService],
+  exports: [TaxRatesService, BillingService, StayCycleService],
 })
 export class BillingModule {}

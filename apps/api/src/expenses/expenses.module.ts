@@ -9,6 +9,6 @@ import { WalletsController } from './wallets.controller';
 @Module({
   controllers: [ExpensesController, SuppliersController, WalletsController, RecurringController],
   providers: [ExpensesService, RecurringService],
-  exports: [ExpensesService],
+  exports: [ExpensesService, RecurringService],
 })
 export class ExpensesModule {}

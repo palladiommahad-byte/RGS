@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { addDays, addMonths, isoToUtcDate, nightsBetween, payrollNet, zonedMidnight } from '@riad/shared';
 import type { FieldEncryption } from '../src/common/crypto/field-encryption';
-import { newClockToken } from '../src/hr/employees.service';
+import { newClockToken } from '../src/hr/clock-token';
 import { payrollExpenseData } from '../src/hr/payroll-expense';
 
 // Own deterministic PRNG (mulberry32) so the stays/expenses sequence is unaffected.

@@ -779,3 +779,16 @@ model BackupRun {
   @@index([status, requestedAt])
   @@map("backup_runs")
 }
+
+/// Files (passport photos, receipts, invoices…) when no S3 storage is configured, as on
+/// Vercel where containers have no disk. Servers with MinIO or R2 leave this table empty.
+model StoredFile {
+  bucket      String
+  key         String
+  contentType String   @map("content_type")
+  body        Bytes
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@id([bucket, key])
+  @@map("stored_files")
+}

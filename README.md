@@ -452,22 +452,26 @@ Locally: `docker compose --profile backup up -d --build backup` runs the same se
 the local MinIO standing in for the off-server storage (bucket `riad-offsite-test`, create it
 first).
 
-### Web app on Vercel (optional)
+### Everything on Vercel (instead of a server)
 
-Vercel can serve the web pages only. The API, database, files and backups stay on the server
-above, which must be running first.
+The web app and the API run in one Vercel project (`vercel.json`): the pages as Next.js, the
+API as a container built from `apps/api/Dockerfile`. The database and the files live in a
+Neon Postgres database created from the Vercel dashboard.
 
-1. Vercel → **Add New → Project** → import this repository, branch `main`.
-2. **Root Directory**: `apps/web` (the build settings come from `apps/web/vercel.json`).
-3. **Environment Variables**: import a copy of `deploy/.env.vercel.example` with the server's
-   domain. Never put the server's `.env.production` there.
-4. Deploy, then sign in at `https://<project>.vercel.app/fr/login`.
+1. Fill in a copy of `deploy/.env.vercel.example`.
+2. Vercel → **Add New → Project** → import the repository, Root Directory `./`. Paste the
+   copy into **Environment Variables**, then deploy. The API does not answer yet: no database.
+3. Project → **Storage → Create Database → Neon**, region Frankfurt, connect it to the project.
+4. **Deployments → Redeploy**. The first request creates the tables, the riad and its accounts
+   (with `SEED_DEMO=true`: one per role, plus three months of sample data).
+   Sign in at `/fr/login`, change the password, delete the `SEED_*PASSWORD` value from Vercel
+   (real site only; a demo site needs it at every start).
 
-The site uses the live API, so preview deployments also change real data. Differences: pages
-refresh every 30 s instead of instantly and there is no check-in pop-up; the API sees Vercel's
-address for staff, so rate limits (10 sign-ins a minute) are shared and sessions record that
-address. Check-in QR codes keep opening the server directly. Values are compiled in: redeploy
-after changing one.
+Differences from a server: the first visit after a quiet spell takes several seconds; pages
+refresh every 30 s instead of instantly and there is no check-in pop-up; timed jobs run when
+someone uses the app and once a night; uploads are limited to 4.5 MB by Vercel; there are no
+off-site backups (Neon keeps its own short history). Files count towards the database size;
+set the `S3_*` values to keep them in Cloudflare R2 instead.
 
 ### Notes
 

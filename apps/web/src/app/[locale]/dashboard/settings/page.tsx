@@ -287,7 +287,7 @@ export default function SettingsPage() {
         </div>
       </form>
 
-      <BackupsCard />
+      {process.env.NEXT_PUBLIC_BACKUPS !== 'off' && <BackupsCard />}
     </div>
   );
 }

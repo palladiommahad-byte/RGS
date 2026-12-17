@@ -25,6 +25,9 @@ import { RegisterModule } from './register/register.module';
 import { RetentionService } from './retention/retention.service';
 import { RoomsModule } from './rooms/rooms.module';
 import { StaysModule } from './stays/stays.module';
+import { env } from './config/env';
+import { CronController } from './serverless/cron.controller';
+import { ServerlessService } from './serverless/serverless.service';
 import { StorageModule } from './storage/storage.module';
 
 @Module({
@@ -36,7 +39,8 @@ import { StorageModule } from './storage/storage.module';
     StorageModule,
     RealtimeModule,
     NotificationsModule,
-    ScheduleModule.forRoot(),
+    // Paused between requests (Vercel): timers would not run, ServerlessService does the work.
+    ...(env().SERVERLESS ? [] : [ScheduleModule.forRoot()]),
     JwtModule.register({ global: true }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     AuthModule,
@@ -52,9 +56,10 @@ import { StorageModule } from './storage/storage.module';
     UsersModule,
     BackupsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, CronController],
   providers: [
     RetentionService,
+    ServerlessService,
     // Order matters: rate limit -> authenticate -> authorise.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

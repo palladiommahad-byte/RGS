@@ -1,7 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Employee, Prisma } from '@prisma/client';
 import { isoToUtcDate, utcDateToIso, type EmployeeBadgeDto, type EmployeeDto, type Paginated } from '@riad/shared';
-import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
@@ -10,6 +9,7 @@ import type { AuthPrincipal } from '../common/auth/principal';
 import { FieldEncryption } from '../common/crypto/field-encryption';
 import { diffFields } from '../common/diff';
 import { pageArgs, paginated } from '../common/pagination';
+import { newClockToken } from './clock-token';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import type { CreateEmployeeDto, ListEmployeesQueryDto, UpdateEmployeeDto } from './hr.dto';
@@ -20,7 +20,6 @@ const AUDITED = ['firstName', 'lastName', 'cnssNumber', 'phone', 'position', 'co
 /** undefined = unchanged, "" = cleared. */
 const clearable = (v: string | undefined) => (v === undefined ? undefined : v || null);
 
-export const newClockToken = () => randomBytes(24).toString('base64url');
 export const fullName = (e: Pick<Employee, 'firstName' | 'lastName'>) => `${e.firstName} ${e.lastName}`;
 
 /** Employees (hr.* only). CIN is encrypted at rest with a blind index for exact search. */
