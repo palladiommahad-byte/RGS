@@ -95,6 +95,7 @@
     "forbidden": "Vous n'avez pas accès à cette page."
   },
   "errors": {
+    "DEMO_LOCKED": "Mode démo : cette action est désactivée.",
     "generic": "Une erreur est survenue. Réessayez.",
     "NETWORK": "Connexion impossible. Vérifiez internet et réessayez.",
     "NOT_FOUND": "Élément introuvable. Il a peut-être été supprimé.",

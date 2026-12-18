@@ -72,7 +72,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     if (principal.roleKey === VISITOR_ROLE_KEY) {
-      throw new AppException('FORBIDDEN', 'Not available on the demo login', HttpStatus.FORBIDDEN);
+      throw new AppException('DEMO_LOCKED', 'Not available on the demo login', HttpStatus.FORBIDDEN);
     }
     setAuthCookies(res, await this.auth.changePassword(principal.userId, dto.current, dto.next, clientInfo(req)));
   }

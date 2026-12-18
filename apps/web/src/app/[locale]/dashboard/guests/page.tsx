@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Link } from '@/i18n/navigation';
 import { api, apiDownload } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { DEMO_ROLE_KEY } from '@/lib/demo';
 import { useAction, useApiQuery } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
@@ -44,8 +45,8 @@ export default function GuestRegisterPage() {
   const removing = useAction();
   const confirm = useConfirm();
   const { user } = useAuth();
-  // Owner and manager: view or delete a stay right from the register.
-  const manages = user.role.key === 'OWNER' || user.role.key === 'MANAGER';
+  // Owner and manager (and the demo visitor, refused by the API): view or delete a stay right from the register.
+  const manages = user.role.key === 'OWNER' || user.role.key === 'MANAGER' || user.role.key === DEMO_ROLE_KEY;
 
   useEffect(() => {
     const id = setTimeout(() => {

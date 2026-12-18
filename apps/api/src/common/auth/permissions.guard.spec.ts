@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, INestApplication } from '@nestjs/common';
+import { Controller, Delete, Get, INestApplication, Patch } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import {
@@ -21,6 +21,8 @@ class ProbeController {
   @RequirePermissions(PERMISSIONS.STAYS_READ) @Get('stays') stays() { return { ok: true }; }
   @RequirePermissions(PERMISSIONS.FINANCE_REPORTS) @Get('finance') finance() { return { ok: true }; }
   @RequirePermissions(PERMISSIONS.SETTINGS_RIAD) @Get('settings') settings() { return { ok: true }; }
+  @RequirePermissions(PERMISSIONS.SETTINGS_RIAD) @Patch('settings') saveSettings() { return { ok: true }; }
+  @RequirePermissions(PERMISSIONS.STAYS_READ) @Patch('stays') saveStay() { return { ok: true }; }
   @RequirePermissions(PERMISSIONS.ROOMS_STATUS_UPDATE) @Get('room-status') roomStatus() { return { ok: true }; }
   @RequireAnyPermission(PERMISSIONS.EXPENSES_WRITE, PERMISSIONS.EXPENSES_WRITE_PETTY_CASH) @Get('expense') expense() { return { ok: true }; }
   @RequirePermissions(PERMISSIONS.STAYS_READ) @RequireAnyPermission(PERMISSIONS.EXPENSES_WRITE, PERMISSIONS.HR_READ) @Get('both') both() { return { ok: true }; }
@@ -49,7 +51,7 @@ describe('PermissionsGuard (RBAC)', () => {
           riadId: 'r1',
           roleId: role,
           roleKey: role,
-          permissions: DEFAULT_ROLE_PERMISSIONS[role] ?? [PERMISSIONS.STAYS_READ],
+          permissions: DEFAULT_ROLE_PERMISSIONS[role] ?? DEFAULT_ROLE_PERMISSIONS.OWNER,
         };
       }
       next();
@@ -84,6 +86,14 @@ describe('PermissionsGuard (RBAC)', () => {
     const remove = (role: string) => request(app.getHttpServer()).delete('/t/stays').set('x-test-role', role);
     await remove(VISITOR_ROLE_KEY).expect(403);
     await remove('OWNER').expect(200);
+  });
+
+  it('shows the demo visitor the owner settings without letting it change them', async () => {
+    const patch = (path: string, role: string) => request(app.getHttpServer()).patch(`/t/${path}`).set('x-test-role', role);
+    await get('settings', VISITOR_ROLE_KEY as RoleKey).expect(200);
+    expect((await patch('settings', VISITOR_ROLE_KEY).expect(403)).body.code).toBe('DEMO_LOCKED');
+    await patch('stays', VISITOR_ROLE_KEY).expect(200);
+    await patch('settings', 'OWNER').expect(200);
   });
 
   it.each<[string, RoleKey, number]>([

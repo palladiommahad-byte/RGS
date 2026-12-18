@@ -22,8 +22,9 @@ export type RequestWithPrincipal = Request & { principal?: AuthPrincipal };
 
 /**
  * Role of the public login on a demo site (created by serverless-start.mjs with
- * SEED_DEMO=true, never on a real site). Anyone can have it, so on top of its limited
- * rights it can neither delete nor change its own password.
+ * SEED_DEMO=true, never on a real site). It has every right, so it sees what the owner
+ * sees; but anyone can have it, so it can neither delete nor change accounts, passwords or
+ * the riad settings (PermissionsGuard and change-password).
  */
 export const VISITOR_ROLE_KEY = 'DEMO_VISITOR';
 

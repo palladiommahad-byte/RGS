@@ -58,28 +58,27 @@ await import('./dist/main.js');
 
 /**
  * Public login of the demo site, shown on the EvoSolutions site after the demo form: sees
- * everything except accounts, settings and the journal (see VISITOR_ROLE_KEY in the API).
+ * everything the owner sees; what it may not change is in the API (VISITOR_ROLE_KEY).
  */
 async function ensureVisitor() {
   const domain = e.SEED_OWNER_EMAIL?.trim().toLowerCase().split('@')[1] || 'evoriad.com';
   const email = `demo@${domain}`;
-  if (await db.user.findUnique({ where: { email }, select: { id: true } })) return;
   const riad = await db.riad.findFirstOrThrow({ orderBy: { createdAt: 'asc' } });
-  const hidden = ['users.manage', 'settings.riad', 'tax.settings', 'audit.read'];
-  const permissions = await db.permission.findMany({ where: { code: { notIn: hidden } } });
-  const role = { riadId: riad.id, key: 'DEMO_VISITOR' };
+  const role = await db.role.upsert({
+    where: { riadId_key: { riadId: riad.id, key: 'DEMO_VISITOR' } },
+    create: { riadId: riad.id, key: 'DEMO_VISITOR', nameFr: 'Visiteur démo', nameAr: 'زائر' },
+    update: {},
+  });
+  const permissions = await db.permission.findMany({ select: { id: true } });
+  await db.rolePermission.createMany({ data: permissions.map((p) => ({ roleId: role.id, permissionId: p.id })), skipDuplicates: true });
+  if (await db.user.findUnique({ where: { email }, select: { id: true } })) return;
   await db.user.create({
     data: {
       riad: { connect: { id: riad.id } },
       name: 'Visiteur démo',
       email,
       passwordHash: await argon2.hash('DemoEvo2026'),
-      role: {
-        connectOrCreate: {
-          where: { riadId_key: role },
-          create: { ...role, nameFr: 'Visiteur démo', nameAr: 'زائر', permissions: { create: permissions.map((p) => ({ permissionId: p.id })) } },
-        },
-      },
+      role: { connect: { id: role.id } },
     },
   });
 }

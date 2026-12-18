@@ -211,6 +211,7 @@
     "forbidden": "You don't have access to this page."
   },
   "errors": {
+    "DEMO_LOCKED": "Demo mode: this action is turned off.",
     "generic": "Something went wrong. Please try again.",
     "NETWORK": "Can't connect. Check the internet and try again.",
     "NOT_FOUND": "Not found. It may have been deleted.",
