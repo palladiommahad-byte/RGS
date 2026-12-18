@@ -5,12 +5,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { AnimatedLogo } from '@/components/animated-logo';
+import { DemoBadge } from '@/components/demo-badge';
 import { FormError } from '@/components/form-field';
 import { LanguageMenu } from '@/components/language-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, ApiError } from '@/lib/api';
+import { DEMO_LOGIN } from '@/lib/demo';
 import { cn } from '@/lib/utils';
 
 /** Entrance delay for an element animated with .login-rise (login.css). */
@@ -18,6 +20,7 @@ const delay = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
 
 export function LoginForm() {
   const t = useTranslations('auth');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
   const search = useSearchParams();
@@ -25,6 +28,8 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [forgot, setForgot] = useState(false);
+  // Demo site: its login is filled in and locked; the owner can still choose another account.
+  const [demo, setDemo] = useState(DEMO_LOGIN);
   // The card shakes when sign-in fails (look only; the sign-in itself is unchanged).
   const [shake, setShake] = useState(false);
 
@@ -69,8 +74,9 @@ export function LoginForm() {
         >
           <div className="mb-8 text-center">
             <p className="text-sm text-muted-foreground">{t('eyebrow')}</p>
+            <DemoBadge className="mt-3" />
             <h1 className="mt-1.5 text-3xl leading-tight font-bold text-primary">{t('welcome')}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{t('subtitle')}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{demo ? tc('demoFilled') : t('subtitle')}</p>
           </div>
 
           <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
@@ -79,6 +85,9 @@ export function LoginForm() {
               <div className="login-field relative">
                 <Mail className="login-field-icon pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
+                  key={demo ? 'demo' : 'own'}
+                  defaultValue={demo?.email}
+                  readOnly={!!demo}
                   id="email"
                   name="email"
                   type="email"
@@ -86,7 +95,7 @@ export function LoginForm() {
                   required
                   dir="ltr"
                   placeholder={t('emailPlaceholder')}
-                  className="h-12 rounded-xl bg-white px-11 rtl:text-right"
+                  className="h-12 rounded-xl bg-white px-11 read-only:bg-muted rtl:text-right"
                 />
               </div>
             </div>
@@ -94,18 +103,23 @@ export function LoginForm() {
             <div className="login-rise flex flex-col gap-2" style={delay(0.5)}>
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="password">{t('password')}</Label>
-                <button
-                  type="button"
-                  onClick={() => setForgot((f) => !f)}
-                  aria-expanded={forgot}
-                  className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                >
-                  {t('forgot')}
-                </button>
+                {!demo && (
+                  <button
+                    type="button"
+                    onClick={() => setForgot((f) => !f)}
+                    aria-expanded={forgot}
+                    className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    {t('forgot')}
+                  </button>
+                )}
               </div>
               <div className="login-field relative">
                 <Lock className="login-field-icon pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
+                  key={demo ? 'demo' : 'own'}
+                  defaultValue={demo?.password}
+                  readOnly={!!demo}
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
@@ -113,7 +127,7 @@ export function LoginForm() {
                   required
                   dir="ltr"
                   placeholder={t('passwordPlaceholder')}
-                  className="h-12 rounded-xl bg-white ps-11 pe-11 rtl:text-right"
+                  className="h-12 rounded-xl bg-white ps-11 pe-11 read-only:bg-muted rtl:text-right"
                 />
                 <button
                   type="button"
@@ -145,6 +159,20 @@ export function LoginForm() {
                 )}
               </Button>
             </div>
+            {DEMO_LOGIN && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDemo(demo ? null : DEMO_LOGIN);
+                  setForgot(false);
+                  setShowPassword(false);
+                  setError(null);
+                }}
+                className="text-sm text-primary underline-offset-2 hover:underline"
+              >
+                {demo ? tc('demoOther') : tc('demoBack')}
+              </button>
+            )}
           </form>
         </div>
       </div>

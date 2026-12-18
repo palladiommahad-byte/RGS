@@ -1,5 +1,11 @@
 {
   "common": {
+    "demoMode": "Demo mode",
+    "demoShort": "Demo",
+    "demoHint": "Demonstration site: sample data only.",
+    "demoFilled": "The demo login is already filled in: just sign in.",
+    "demoOther": "Use another account",
+    "demoBack": "Back to the demo login",
     "loading": "Loading…",
     "language": "Language",
     "openMenu": "Open menu",

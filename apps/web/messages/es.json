@@ -1,5 +1,11 @@
 {
   "common": {
+    "demoMode": "Modo demo",
+    "demoShort": "Demo",
+    "demoHint": "Sitio de demostración: datos de ejemplo.",
+    "demoFilled": "El acceso demo ya está rellenado: solo tiene que iniciar sesión.",
+    "demoOther": "Usar otra cuenta",
+    "demoBack": "Volver al acceso demo",
     "loading": "Cargando…",
     "language": "Idioma",
     "openMenu": "Abrir menú",

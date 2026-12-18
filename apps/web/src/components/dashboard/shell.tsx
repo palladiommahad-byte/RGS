@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { BrandMark } from '@/components/brand-mark';
+import { DemoBadge } from '@/components/demo-badge';
 import { Button } from '@/components/ui/button';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -140,7 +141,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <BrandMark name={user.riad.name} logoVersion={user.riad.logoVersion} />
           </div>
           {can('stays.read') && <TopSearch />}
-          <div className="ms-auto">
+          <div className="ms-auto flex items-center gap-2 sm:gap-3">
+            <DemoBadge compact />
             <TopBarActions />
           </div>
         </header>

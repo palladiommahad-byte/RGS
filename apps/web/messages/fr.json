@@ -1,5 +1,11 @@
 {
   "common": {
+    "demoMode": "Mode démo",
+    "demoShort": "Démo",
+    "demoHint": "Site de démonstration : données d'exemple.",
+    "demoFilled": "L'accès démo est déjà rempli : il suffit de vous connecter.",
+    "demoOther": "Utiliser un autre compte",
+    "demoBack": "Revenir à l'accès démo",
     "loading": "Chargement…",
     "logout": "Se déconnecter",
     "language": "Langue",

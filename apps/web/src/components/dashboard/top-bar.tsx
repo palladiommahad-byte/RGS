@@ -9,6 +9,7 @@ import { useAuth } from '@/components/auth-provider';
 import { ChangePasswordDialog } from '@/components/change-password-dialog';
 import { LanguageMenu } from '@/components/language-menu';
 import { Link } from '@/i18n/navigation';
+import { DEMO_ROLE_KEY } from '@/lib/demo';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
 import { NotificationCenter } from './notification-center';
@@ -94,12 +95,15 @@ function UserMenu() {
                 </Link>
               </DropdownMenu.Item>
             ))}
-            <DropdownMenu.Item className={item} onSelect={() => setChangingPassword(true)}>
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700" aria-hidden>
-                <KeyRound className="size-4" />
-              </span>
-              {t('account.changePassword')}
-            </DropdownMenu.Item>
+            {/* The shared login of a demo site keeps its password (the API refuses it too). */}
+            {user.role.key !== DEMO_ROLE_KEY && (
+              <DropdownMenu.Item className={item} onSelect={() => setChangingPassword(true)}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700" aria-hidden>
+                  <KeyRound className="size-4" />
+                </span>
+                {t('account.changePassword')}
+              </DropdownMenu.Item>
+            )}
             <DropdownMenu.Item className={cn(item, 'text-destructive data-[highlighted]:bg-red-50')} onSelect={() => void logout()}>
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600" aria-hidden>
                 <LogOut className="size-4 rtl:rotate-180" />
